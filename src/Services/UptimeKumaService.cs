@@ -412,11 +412,12 @@ namespace UptimeKuma.Services
                 if (group?.MonitorList != null)
                     foreach (string monitor in group.MonitorList)
                     {
-                        var detail = GetMonitorList().FirstOrDefault(x => x.Value.name == monitor).Value;
+                        var matches = GetMonitorList(false).Values.Where(x => x.name == monitor).ToList();
+                        var detail = matches.Count == 1 ? matches[0] : null;
 
                         if (detail == null)
                         {
-                            logger.LogWarning($"Cannot find monitor named '{monitor}' mising config for this monitor?");
+                            logger.LogWarning($"Cannot uniquely resolve dashboard monitor '{monitor}'.");
                             successfull = false;
                             continue;
                         }
@@ -438,21 +439,66 @@ namespace UptimeKuma.Services
             }
 
             jsonObject.Add(jsonArray);
-            string json = jsonObject.ToString();
+            if (!successfull)
+                return false;
 
-            await client.Exec("addStatusPage", dashboard.Name, dashboard.Slug)
-                .Success((ret) =>
+            // Check for an existing page before creating one. A missing slug is expected.
+            JsonObject? existingConfig = null;
+            bool missing = false;
+            try
+            {
+                var result = new TaskCompletionSource<JsonObject?>(TaskCreationOptions.RunContinuationsAsynchronously);
+                await client.EmitAsync("getStatusPage", response =>
+                {
+                    try
                     {
-                        logger.LogDebug($"addStatusPage status:{ret}");
-                    });
+                        var array = JsonNode.Parse(response.ToString()) as JsonArray;
+                        result.TrySetResult(array?.FirstOrDefault() as JsonObject);
+                    }
+                    catch (Exception ex) { result.TrySetException(ex); }
+                }, dashboard.Slug);
+                var response = await result.Task.WaitAsync(TimeSpan.FromSeconds(10));
+                if (response?["ok"]?.GetValue<bool>() == true)
+                    existingConfig = response["config"] as JsonObject;
+                else if (response?["msg"]?.GetValue<string>() == "No slug?")
+                    missing = true;
+                else
+                {
+                    logger.LogWarning("Unable to read status page {Slug}", dashboard.Slug);
+                    return false;
+                }
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "Unable to read status page {Slug}", dashboard.Slug);
+                return false;
+            }
 
-            await client.Exec("saveStatusPage", jsonObject[0], jsonObject[1], jsonObject[2], jsonObject[3])
-                .Success((response) =>
-                    {
-                        logger.LogDebug($"saveStatusPage status:{response}");
-                    });
+            if (missing)
+            {
+                bool created = false;
+                await client.Exec("addStatusPage", dashboard.Name, dashboard.Slug)
+                    .Success(_ => created = true);
+                if (!created)
+                {
+                    logger.LogWarning("Unable to create status page {Slug}", dashboard.Slug);
+                    return false;
+                }
+            }
 
-            return successfull;
+            // Preserve settings not managed by the dashboard resource.
+            var config = existingConfig ?? innerObject;
+            config["slug"] = dashboard.Slug;
+            config["title"] = dashboard.Name;
+            config["description"] = dashboard.Description;
+            config["showCertificateExpiry"] = dashboard.ShowCertificateExpiry;
+            var logo = config["icon"]?.GetValue<string>() ?? "/upload/logo1.png";
+            bool saved = false;
+            await client.Exec("saveStatusPage", dashboard.Slug, config, logo, jsonArray)
+                .Success(_ => saved = true);
+            if (!saved)
+                logger.LogWarning("Unable to save status page {Slug}", dashboard.Slug);
+            return saved;
         }
 
         internal List<Notification> GetNotificationList()
