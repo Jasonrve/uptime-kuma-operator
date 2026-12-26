@@ -6,8 +6,34 @@ entries:
         - kind: added
           description: updated role bindings
     apiVersion: v2
+    appVersion: 0.2.5
+    created: "2026-12-26T14:43:24.074999977Z"
+    dependencies:
+    - alias: uptimekuma
+      condition: uptimekuma.enabled
+      name: uptime-kuma
+      repository: https://dirsigler.github.io/uptime-kuma-helm
+      version: 2.18.0
+    description: Uptime Kuma Operator keeps Kubernetes ingress resources and Uptime
+      Kuma in sync.
+    digest: 7073848f4ea5671cffe5230484207c73f9ef6b572165db5ae9570f3e57c15356
+    icon: https://raw.githubusercontent.com/Jasonrve/uptime-kuma-operator/main/images/Logo.png
+    maintainers:
+    - name: jasonrve
+    name: uptime-kuma-operator
+    sources:
+    - https://github.com/Jasonrve/uptime-kuma-operator
+    type: application
+    urls:
+    - https://Jasonrve.github.io/uptime-kuma-operator/uptime-kuma-operator-0.2.5.tgz
+    version: 0.2.5
+  - annotations:
+      artifacthub.io/changes: |-
+        - kind: added
+          description: updated role bindings
+    apiVersion: v2
     appVersion: 0.2.4
-    created: "2026-12-26T14:29:45.915315241Z"
+    created: "2026-12-26T14:43:24.073205537Z"
     dependencies:
     - alias: uptimekuma
       condition: uptimekuma.enabled
@@ -33,7 +59,7 @@ entries:
           description: updated role bindings
     apiVersion: v2
     appVersion: 0.2.3
-    created: "2026-12-26T14:29:45.914384732Z"
+    created: "2026-12-26T14:43:24.07225Z"
     dependencies:
     - alias: uptimekuma
       condition: uptimekuma.enabled
@@ -59,7 +85,7 @@ entries:
           description: updated role bindings
     apiVersion: v2
     appVersion: 0.2.2
-    created: "2026-12-26T14:29:45.913552457Z"
+    created: "2026-12-26T14:43:24.071341451Z"
     dependencies:
     - alias: uptimekuma
       condition: uptimekuma.enabled
@@ -85,7 +111,7 @@ entries:
           description: updated role bindings
     apiVersion: v2
     appVersion: 0.2.1
-    created: "2026-12-26T14:29:45.9120225Z"
+    created: "2026-12-26T14:43:24.070420268Z"
     dependencies:
     - alias: uptimekuma
       condition: uptimekuma.enabled
@@ -111,7 +137,7 @@ entries:
           description: updated role bindings
     apiVersion: v2
     appVersion: 0.2.0
-    created: "2026-12-26T14:29:45.911211807Z"
+    created: "2026-12-26T14:43:24.06948024Z"
     dependencies:
     - alias: uptimekuma
       condition: uptimekuma.enabled
@@ -137,7 +163,7 @@ entries:
           description: updated role bindings
     apiVersion: v2
     appVersion: 0.1.2
-    created: "2026-12-26T14:29:45.910512147Z"
+    created: "2026-12-26T14:43:24.068527829Z"
     dependencies:
     - alias: uptimekuma
       condition: uptimekuma.enabled
@@ -163,7 +189,7 @@ entries:
           description: updated role bindings
     apiVersion: v2
     appVersion: 0.1.1
-    created: "2026-12-26T14:29:45.909794821Z"
+    created: "2026-12-26T14:43:24.067540512Z"
     dependencies:
     - alias: uptimekuma
       condition: uptimekuma.enabled
@@ -189,7 +215,7 @@ entries:
           description: updated role bindings
     apiVersion: v2
     appVersion: 0.1.0
-    created: "2026-12-26T14:29:45.909022164Z"
+    created: "2026-12-26T14:43:24.066069045Z"
     dependencies:
     - alias: uptimekuma
       condition: uptimekuma.enabled
@@ -209,4 +235,4 @@ entries:
     urls:
     - https://Jasonrve.github.io/uptime-kuma-operator/uptime-kuma-operator-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-26T14:29:45.90806817Z"
+generated: "2026-12-26T14:43:24.064369066Z"

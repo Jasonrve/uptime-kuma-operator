@@ -34,7 +34,7 @@ labels: {}
 image:
   repository: ghcr.io/jasonrve/uptime-kuma-operator
   pullPolicy: Always
-  tag: 0.2.4
+  tag: 0.2.5
 imagePullSecrets: []
 nameOverride: ''
 fullnameOverride: ''
