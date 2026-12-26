@@ -28,7 +28,7 @@ namespace UptimeKuma.Models
         public int weight { get; set; }
 
         [JsonPropertyName("parent")]
-        public string? parent { get; set; }
+        public int? parent { get; set; }
 
         [JsonPropertyName("url")]
         public string? url { get; set; }
@@ -128,6 +128,10 @@ namespace UptimeKuma.Models
 
         [JsonPropertyName("gamedigGivenPortOnly")]
         public bool gamedigGivenPortOnly { get; set; } = true;
+
+        // Uptime Kuma 2.x added this column as NOT NULL; every "add" fails without it.
+        [JsonPropertyName("conditions")]
+        public List<object> conditions { get; set; } = new();
     }
 
     public class KafkaProducerSaslOptions

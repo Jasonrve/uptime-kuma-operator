@@ -1,4 +1,4 @@
-﻿using k8s.Models;
+using k8s.Models;
 using OperatorTester.Entities;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
@@ -56,6 +56,7 @@ namespace UptimeKuma.Services
             { "notificationList", false}
         };
         private int? monitoringTagId = null;
+        private int? exportedTagId = null;
 
         private readonly ILogger<UptimeKumaService> logger;
         private readonly SettingsManager settingsManager;
@@ -166,17 +167,6 @@ namespace UptimeKuma.Services
                 string username = settingsManager.KumaUsername;
                 string password = settingsManager.KumaPassword;
 
-                await client
-                    .Exec("setup", username, password)
-                    .Success((msg) =>
-                        {
-                            logger.LogInformation("Uptime Kuma successfully registered new user.");
-                        })
-                    .Failure((msg) =>
-                        {
-                            logger.LogError("Uptime Kuma user registration failed.");
-                        });
-
                 await client.Exec("login", new { username, password, token = " " })
                     .Success(async (msg) =>
                     {
@@ -215,12 +205,20 @@ namespace UptimeKuma.Services
 
                         foreach (var tag in tags)
                         {
-                            if (tag?["name"]?.ToString() == settingsManager.KumaTag)
+                            var tagName = tag?["name"]?.ToString();
+                            if (tagName == settingsManager.KumaTag && monitoringTagId is null)
                             {
                                 if (tag?["id"] is JsonValue idValue && idValue.TryGetValue<int>(out var id))
                                 {
                                     monitoringTagId = id;
-                                    break;
+                                }
+                            }
+
+                            if (tagName == settingsManager.ExportedTagName && exportedTagId is null)
+                            {
+                                if (tag?["id"] is JsonValue idValue2 && idValue2.TryGetValue<int>(out var id2))
+                                {
+                                    exportedTagId = id2;
                                 }
                             }
                         }
@@ -237,11 +235,33 @@ namespace UptimeKuma.Services
                         name = settingsManager.KumaTag,
                         value = "",
                         @new = true
-                    }).Success((response) =>
+                    }).Success((resp) =>
                     {
-                        monitoringTagId = (int)response["tag"]["id"];
+                        if (resp?["tag"]?["id"] is JsonValue idValue && idValue.TryGetValue<int>(out var id))
+                        {
+                            monitoringTagId = id;
+                        }
 
                         logger.LogInformation("Uptime Kuma tag successfully registered.");
+                    });
+                }
+
+                if (exportedTagId == null)
+                {
+                    await client.Exec("addTag", new
+                    {
+                        color = "#16A34A",
+                        name = settingsManager.ExportedTagName,
+                        value = "",
+                        @new = true
+                    }).Success((resp) =>
+                    {
+                        if (resp?["tag"]?["id"] is JsonValue idValue && idValue.TryGetValue<int>(out var id))
+                        {
+                            exportedTagId = id;
+                        }
+
+                        logger.LogInformation("Uptime Kuma exported tag successfully registered.");
                     });
                 }
             });
@@ -266,6 +286,16 @@ namespace UptimeKuma.Services
         }
 
 
+        public async Task UpdateMonitorUrl(KumaMonitor entity, string url)
+        {
+            entity.url = url;
+            await client.Exec("editMonitor", entity)
+                .Success(response =>
+                {
+                    logger.LogInformation("Updated monitor {Id} URL", entity.id);
+                });
+        }
+
         public async Task EditMonitor(KumaMonitor entity, string monitortype)
         {
             await client.Exec("editMonitor", entity)
@@ -280,6 +310,11 @@ namespace UptimeKuma.Services
 
         public async Task RemoveMonitor(int id)
         {
+            if (!settingsManager.AllowMonitorDeletion)
+            {
+                logger.LogWarning("Skipping deletion of monitor {Id}; deletion is disabled", id);
+                return;
+            }
             await client.Exec("deleteMonitor", id)
                 .Success((response) =>
                 {
@@ -291,6 +326,19 @@ namespace UptimeKuma.Services
         public async Task AddMonitorTag(int monitorid, int? tagid, string value = "")
         {
             await client.Exec("addMonitorTag", tagid, monitorid, value);
+        }
+
+        public async Task AddExportedTag(int monitorid)
+        {
+            if (exportedTagId is null)
+            {
+                await SetupTags();
+            }
+
+            if (exportedTagId is not null)
+            {
+                await AddMonitorTag(monitorid, exportedTagId, settingsManager.ExportedTagName);
+            }
         }
 
 

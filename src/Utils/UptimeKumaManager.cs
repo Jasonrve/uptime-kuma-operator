@@ -1,4 +1,4 @@
-﻿using UptimeKuma.Services;
+using UptimeKuma.Services;
 using k8s.Models;
 using Microsoft.VisualBasic;
 using System.Collections.Generic;
@@ -105,28 +105,62 @@ namespace UptimeKuma.Utils
                     return;
                 }
                 
-                var itemToRemove = uptimeKumaList.Where(x => !kubernetesIngressItems.Any(a => a.GetUptimeName() == x.name) && !uptimeHttpCRDList.Any(a => a.Name() == x.name) && !uptimeGenericList.Any(a => a.Name() == x.name));
-                var itemToAdd = kubernetesIngressItems.Where(x => !uptimeKumaList.Any(y => y.name == x.GetUptimeName()));
-
-
-                foreach (var item in itemToAdd)
+                foreach (var group in kubernetesIngressItems.GroupBy(x => x.GetUptimeName()))
                 {
-                    logger.LogInformation($"Adding monitor. Name={item.GetUptimeName()} URL={item.Detail().URL}");
-                    await uptimeKumaService.AddMonitor(item.GetUptimeName(), url: item?.Detail().URL ?? string.Empty, type: "http","ingress");
-
+                    if (group.Count() != 1)
+                    {
+                        logger.LogWarning("Multiple ingresses use monitor name {Name}; skipping", group.Key);
+                        continue;
+                    }
+                    await ReconcileIngressEntity(group.Single());
                 }
                  
-                foreach (var item in itemToRemove)
-                {
-                    logger.LogInformation($"Removing monitor. Name={item.name} URL={item.url}");
-                    await uptimeKumaService.RemoveMonitor(item.id);
-                    await Task.Delay(TimeSpan.FromMilliseconds(500));
-                }
 
             }
             catch (Exception ex)
             {
                 logger.LogInformation($"Could not run update. ERROR:{ex.Message}");
+            }
+        }
+
+        internal async Task ExportTaggedMonitorsToCrd()
+        {
+            try
+            {
+                var allMonitors = uptimeKumaService.GetMonitorList(false).Values;
+
+                foreach (var monitor in allMonitors)
+                {
+                    var tags = monitor.tags ?? Array.Empty<Tag>();
+
+                    bool hasExportTag = tags.Any(t => t.name == settingsManager.ExportTagName);
+                    bool alreadyExported = tags.Any(t => t.name == settingsManager.ExportedTagName);
+
+                    if (!hasExportTag || alreadyExported || string.IsNullOrWhiteSpace(monitor.name))
+                    {
+                        continue;
+                    }
+
+                    var entity = new GenericUptimeEntity
+                    {
+                        Spec = monitor,
+                        Metadata = new k8s.Models.V1ObjectMeta
+                        {
+                            Name = monitor.name,
+                            NamespaceProperty = "default",
+                        },
+                    };
+                    entity.Initialize();
+
+                    logger.LogInformation($"Exporting monitor '{monitor.name}' to GenericUptimeEntity CRD.");
+                    await kubernetesService.CreateGenericUptimeEntity(entity);
+
+                    await uptimeKumaService.AddExportedTag(monitor.id);
+                }
+            }
+            catch (Exception ex)
+            {
+                logger.LogError($"Could not export tagged monitors to CRD. ERROR:{ex.Message}");
             }
         }
 
@@ -195,13 +229,40 @@ namespace UptimeKuma.Utils
             return uptimeKumaService.IsInitCompleted();
         }
 
-        internal Task AddIngressEntity(V1Ingress entity)
+        internal async Task ReconcileIngressEntity(V1Ingress entity)
         {
-            return uptimeKumaService.AddMonitor(entity.Name(), url: entity?.Detail().URL ?? string.Empty, type: "http", "ingress");
+            if (!settingsManager.KumaLoadAllIngress && !entity.HasUptimeAnnotation())
+                return;
+
+            var name = entity.GetUptimeName();
+            var host = entity.Spec?.Rules?.FirstOrDefault()?.Host;
+            if (string.IsNullOrWhiteSpace(host))
+            {
+                logger.LogWarning("Ingress {Name} has no host; skipping monitor reconciliation", name);
+                return;
+            }
+
+            var url = entity.Detail().URL!;
+            var matches = uptimeKumaService.GetMonitorList(false).Values.Where(x => x.name == name).ToList();
+            if (matches.Count == 0)
+            {
+                await uptimeKumaService.AddMonitor(name, url, "http", "ingress");
+                return;
+            }
+
+            if (matches.Count != 1 || matches[0].tags?.Any(t => t.name == settingsManager.KumaTag && t.value == "ingress") != true)
+            {
+                logger.LogWarning("Monitor name {Name} is ambiguous or belongs to another resource; skipping", name);
+                return;
+            }
+
+            if (matches[0].url != url)
+                await uptimeKumaService.UpdateMonitorUrl(matches[0], url);
         }
 
         internal async Task ReconcileGenericUptimeEntity(GenericUptimeEntity entity)
         {
+            entity.Spec.name = entity.Name();
             KumaMonitor? itemToUpdate = uptimeKumaService.GetMonitorList()?.Select(x => x.Value).FirstOrDefault(x => x?.name?.Equals(entity.Name()) ?? false);
             if (itemToUpdate != null)
             {

@@ -42,8 +42,16 @@ spec:
           {{- end }}
             - name: kuma_load_all_ingress
               value: {{ .Values.kuma_load_all_ingress | quote }}
+          {{- if .Values.uptimekuma.username_secret_key }}
+            - name: kuma_username
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.uptimekuma.username_secret_key }}
+                  key: uptimekuma_username
+          {{- else }}
             - name: kuma_username
               value: {{ .Values.uptimekuma.username | quote }}
+          {{- end }}
             - name: kuma_host
               value: {{ if .Values.uptimekuma.host }}{{ .Values.uptimekuma.host | quote }}{{ else }}"http://{{ $.Release.Name }}-uptimekuma:3001"{{ end }}
             {{- if .Values.resources }}

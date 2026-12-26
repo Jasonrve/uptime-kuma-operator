@@ -1,6 +1,6 @@
-﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+<Project Sdk="Microsoft.NET.Sdk.Web">
   <PropertyGroup>
-    <TargetFramework>net9</TargetFramework>
+    <TargetFramework>net9.0</TargetFramework>
     <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
     <LangVersion>12.0</LangVersion>
     <Nullable>enable</Nullable>
@@ -12,10 +12,11 @@
     <KubeOpsSkipInstaller />
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="KubeOps.Generator" Version="9.1.4" />
-    <PackageReference Include="KubeOps.Operator" Version="9.1.4" />
-    <PackageReference Include="SocketIOClient" Version="3.1.1" />
-    <PackageReference Include="System.Text.Json" Version="8.0.4" />
+    <PackageReference Include="KubeOps.Generator" Version="9.11.9" />
+    <PackageReference Include="KubeOps.Operator" Version="9.11.9" />
+    <PackageReference Include="SocketIOClient" Version="3.1.2" />
+    <PackageReference Include="System.Text.Json" Version="9.0.23" />
+    <PackageReference Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
   <ItemGroup>
     <TrimmerRootDescriptor Include="TrimmerRootDescriptor.xml" />

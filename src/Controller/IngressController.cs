@@ -29,7 +29,7 @@ public class IngressController : IEntityController<V1Ingress>
             requeue(entity, TimeSpan.FromSeconds(10));
             return Task.CompletedTask;
         }
-        return uptimeKumaManager.AddIngressEntity(entity);
+        return uptimeKumaManager.ReconcileIngressEntity(entity);
     }
 
     public Task DeletedAsync(V1Ingress entity, CancellationToken cancellationToken)

@@ -43,7 +43,7 @@ public class DashboardEntityController : IEntityController<DashboardUptimeEntity
             entity.Status.Status = "Registered";
             entity.Status.Retries = 0;
             await client.UpdateStatusAsync(entity);
-            _logger.LogWarning($"Could not Reconcile {entity.Name()}. Stopping to retry");
+            return;
         }
         else if (!result && entity.Status.Retries <= 6)
         {

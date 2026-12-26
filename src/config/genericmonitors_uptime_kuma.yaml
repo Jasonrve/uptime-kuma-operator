@@ -75,8 +75,9 @@ spec:
                 nullable: false
                 type: integer
               parent:
+                format: int32
                 nullable: true
-                type: string
+                type: integer
               url:
                 nullable: true
                 type: string
@@ -196,6 +197,12 @@ spec:
               gamedigGivenPortOnly:
                 nullable: false
                 type: boolean
+              conditions:
+                items:
+                  type: object
+                  x-kubernetes-preserve-unknown-fields: true
+                nullable: false
+                type: array
             type: object
         type: object
     served: true
