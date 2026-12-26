@@ -1,4 +1,4 @@
-FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:9.0-alpine AS build
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0-alpine AS build
 ARG TARGETARCH
 ARG BUILDPLATFORM
 WORKDIR /operator
@@ -19,7 +19,7 @@ RUN dotnet publish "Uptime-kuma-operator.csproj" -c Release -o out \
 RUN ls out
 
 # The runner for the application
-FROM mcr.microsoft.com/dotnet/runtime-deps:9.0-alpine AS final
+FROM mcr.microsoft.com/dotnet/runtime-deps:10.0-alpine AS final
 ARG TARGETARCH
 ARG BUILDPLATFORM
 WORKDIR /operator
