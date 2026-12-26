@@ -413,6 +413,12 @@ namespace UptimeKuma.Services
                     foreach (string monitor in group.MonitorList)
                     {
                         var matches = GetMonitorList(false).Values.Where(x => x.name == monitor).ToList();
+                        if (matches.Count > 1)
+                        {
+                            var managed = matches.Where(x => x.tags?.Any(t => t.name == settingsManager.KumaTag) == true).ToList();
+                            if (managed.Count == 1)
+                                matches = managed;
+                        }
                         var detail = matches.Count == 1 ? matches[0] : null;
 
                         if (detail == null)
